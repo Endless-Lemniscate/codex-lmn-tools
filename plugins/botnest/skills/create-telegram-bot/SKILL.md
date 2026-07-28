@@ -77,18 +77,16 @@ public Telegram URL.
 6. After success, return the existing username and Telegram URL, summarize the
    new behavior, and give a concrete test action.
 
-## Reactions and stateful sequences
+## Reactions and stateful behavior
 
 - Use only values returned in `telegram_reaction_emojis`. Telegram supports one
-  standard reaction per message, while BotNest can choose that reaction from a
-  stateful sequence.
-- For a strict cycle, create an output block with `mode: react`,
-  `reply_to_message_id: ${message.message_id}`, a valid `reaction_emoji`
-  fallback, and `reaction_sequence` containing 2–20 reactions in the exact
-  requested order. The cursor is independent per chat.
-- Sequences are not limited to two reactions. Never discard an emoji, shorten
-  an order, substitute a reaction, or claim a limit unless the current builder
-  context explicitly establishes it.
+  standard reaction per message.
+- Build cycles and other state machines by composing general blocks from the
+  current catalog. For a per-chat cycle: increment a chat-scoped parameter,
+  calculate modulo N with a math block, store the bounded position, branch with
+  conditions, and connect each branch to a normal `mode: react` output block.
+- Do not invent a reaction-sequence field or another one-off runtime feature.
+  Never discard an emoji, shorten an order, or substitute a reaction.
 
 ## Integrity rule
 
