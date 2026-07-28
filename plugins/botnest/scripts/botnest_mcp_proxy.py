@@ -135,6 +135,35 @@ REMOTE_TOOLS = [
             "openWorldHint": True,
         },
     },
+    {
+        "name": "update_telegram_bot",
+        "title": "Update a Telegram bot",
+        "description": (
+            "Update an existing BotNest Telegram bot from a plain-language "
+            "description while keeping the same Telegram bot."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "bot_id": {"type": "integer", "minimum": 1},
+                "goal": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 1000,
+                    "description": "The complete desired behavior after the update.",
+                },
+            },
+            "required": ["bot_id", "goal"],
+            "additionalProperties": False,
+        },
+        "outputSchema": {"type": "object"},
+        "annotations": {
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+    },
 ]
 
 
@@ -206,7 +235,7 @@ def _post_form(url: str, values: dict[str, object]) -> dict[str, Any]:
         headers={
             "Accept": "application/json",
             "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": "BotNest-Codex-Plugin/0.2",
+            "User-Agent": "BotNest-Codex-Plugin/0.3",
         },
         method="POST",
     )
@@ -228,7 +257,7 @@ def _post_mcp(access_token: str, payload: dict[str, Any]) -> dict[str, Any]:
             "Accept": "application/json",
             "Authorization": f"Bearer {access_token}",
             "Content-Type": "application/json",
-            "User-Agent": "BotNest-Codex-Plugin/0.2",
+            "User-Agent": "BotNest-Codex-Plugin/0.3",
         },
         method="POST",
     )
@@ -474,7 +503,7 @@ def dispatch(message: object) -> dict[str, Any] | None:
             {
                 "protocolVersion": requested,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "BotNest", "version": "0.2.0"},
+                "serverInfo": {"name": "BotNest", "version": "0.3.0"},
                 "instructions": (
                     "Use connect_botnest when authorization is required. Show "
                     "the HTTPS Telegram link; never ask for a callback URL, "
