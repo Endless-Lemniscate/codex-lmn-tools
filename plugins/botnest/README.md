@@ -7,7 +7,7 @@ The plugin combines:
 - a workflow skill for creating a Telegram bot from a plain-language request;
 - a bundled local MCP bridge to `https://stage.botnest.app/mcp`;
 - Telegram-only OAuth device authorization with no localhost callback;
-- safe status, list, and explicit publish actions.
+- safe status, list, natural-language update, and explicit publish actions.
 
 The bridge stores OAuth credentials in the plugin's private `PLUGIN_DATA`
 directory and refreshes them automatically. It requires Python 3.10 or newer.

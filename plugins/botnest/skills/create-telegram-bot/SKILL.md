@@ -49,6 +49,21 @@ or clearly confirms a publication proposal. Before calling it, state that the
 bot will become publicly accessible in Telegram. After success, return the
 public Telegram URL.
 
+## Editing an existing bot
+
+1. Use `list_bots` to resolve a referenced name, username, “last bot”, or other
+   natural-language reference to an owned `bot_id`.
+2. Treat the user's edit request as the complete desired behavior after the
+   update. Preserve every requirement, including ordering, state scope, tone,
+   and success criteria.
+3. Call `update_telegram_bot` with the resolved `bot_id` and complete goal. An
+   explicit user request to change that bot is sufficient confirmation.
+4. The update keeps the same Telegram bot and creates a recoverable flow
+   snapshot before replacing its behavior. Do not create a replacement bot
+   unless the user explicitly asks for one.
+5. After success, return the existing username and Telegram URL, summarize the
+   new behavior, and give a concrete test action.
+
 ## Existing bots and errors
 
 - Use `list_bots` when the user asks what bots they have or when a bot ID must

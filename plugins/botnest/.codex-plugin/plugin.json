@@ -1,6 +1,6 @@
 {
   "name": "botnest",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Create and manage BotNest Telegram bots from a plain-language description.",
   "author": {
     "name": "BotNest",
@@ -19,8 +19,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "BotNest",
-    "shortDescription": "Создавайте Telegram-ботов по описанию",
-    "longDescription": "Опишите нужного Telegram-бота обычными словами. BotNest проведёт callback-free авторизацию через Telegram, подготовит сценарий и даст официальную ссылку для завершения создания.",
+    "shortDescription": "Создавайте и редактируйте Telegram-ботов",
+    "longDescription": "Создавайте Telegram-ботов и меняйте поведение уже работающих ботов обычными словами. BotNest использует callback-free авторизацию через Telegram и не запрашивает токены.",
     "developerName": "BotNest",
     "category": "Productivity",
     "capabilities": [
@@ -31,6 +31,7 @@
     "defaultPrompt": [
       "Создай Telegram-бота для записи клиентов",
       "Сделай бота поддержки по моему описанию",
+      "Измени поведение моего последнего бота",
       "Покажи моих ботов в BotNest"
     ],
     "brandColor": "#6557E8",
