@@ -4,10 +4,12 @@ Installable Codex package for the stage BotNest MCP server.
 
 The plugin combines:
 
-- a workflow skill for creating a Telegram bot from a plain-language request;
+- a workflow skill for creating and editing arbitrary validated bot flows from
+  a plain-language request;
 - a bundled local MCP bridge to `https://stage.botnest.app/mcp`;
 - Telegram-only OAuth device authorization with no localhost callback;
-- safe status, list, natural-language update, and explicit publish actions.
+- safe builder-context, status, list, full-flow update, and explicit publish
+  actions.
 
 The bridge stores OAuth credentials in the plugin's private `PLUGIN_DATA`
 directory and refreshes them automatically. It requires Python 3.10 or newer.
