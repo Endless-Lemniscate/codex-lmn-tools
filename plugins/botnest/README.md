@@ -1,0 +1,25 @@
+# BotNest Plugin
+
+Installable Codex package for the stage BotNest MCP server.
+
+The plugin combines:
+
+- a workflow skill for creating a Telegram bot from a plain-language request;
+- a bundled local MCP bridge to `https://stage.botnest.app/mcp`;
+- Telegram-only OAuth device authorization with no localhost callback;
+- safe status, list, and explicit publish actions.
+
+The bridge stores OAuth credentials in the plugin's private `PLUGIN_DATA`
+directory and refreshes them automatically. It requires Python 3.10 or newer.
+
+## Install from Codex LMN Tools
+
+```bash
+codex plugin marketplace add Endless-Lemniscate/codex-lmn-tools --ref main
+codex plugin add botnest@codex-lmn-tools
+```
+
+Restart the ChatGPT desktop app, enable BotNest in **Plugins**, and start a new
+conversation. The marketplace is public, so installation does not require
+access to the private BotNest application repository. The same ChatGPT account
+does not synchronize personal local marketplaces between machines.
