@@ -153,6 +153,35 @@ REMOTE_TOOLS = [
         },
     },
     {
+        "name": "get_telegram_bot_diagnostics",
+        "title": "Get Telegram bot diagnostics",
+        "description": (
+            "Read recent flow and block execution results for an owned bot. "
+            "Use this before diagnosing behavior that did not work as expected."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "bot_id": {"type": "integer", "minimum": 1},
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "default": 5,
+                },
+            },
+            "required": ["bot_id"],
+            "additionalProperties": False,
+        },
+        "outputSchema": {"type": "object"},
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+    },
+    {
         "name": "publish_telegram_bot",
         "title": "Publish a Telegram bot",
         "description": "Publish a ready BotNest bot after explicit confirmation.",
