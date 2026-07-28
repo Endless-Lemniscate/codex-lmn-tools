@@ -49,6 +49,32 @@ CONNECT_TOOL = {
 
 REMOTE_TOOLS = [
     {
+        "name": "get_flow_builder_context",
+        "title": "Get the BotNest flow builder context",
+        "description": (
+            "Get the current BotNest block catalog and flow format before "
+            "designing custom bot behavior. Optionally inspect an owned bot."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "bot_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Owned bot to inspect before an update.",
+                },
+            },
+            "additionalProperties": False,
+        },
+        "outputSchema": {"type": "object"},
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+    },
+    {
         "name": "prepare_telegram_bot",
         "title": "Prepare a Telegram bot",
         "description": (
@@ -69,6 +95,12 @@ REMOTE_TOOLS = [
                     "type": "string",
                     "maxLength": 160,
                     "description": "Stable key for safe retries.",
+                },
+                "flow": {
+                    "type": "object",
+                    "description": (
+                        "Complete flow designed from get_flow_builder_context."
+                    ),
                 },
             },
             "required": ["goal"],
@@ -151,6 +183,13 @@ REMOTE_TOOLS = [
                     "minLength": 8,
                     "maxLength": 1000,
                     "description": "The complete desired behavior after the update.",
+                },
+                "flow": {
+                    "type": "object",
+                    "description": (
+                        "Complete replacement flow designed from "
+                        "get_flow_builder_context."
+                    ),
                 },
             },
             "required": ["bot_id", "goal"],
@@ -503,7 +542,7 @@ def dispatch(message: object) -> dict[str, Any] | None:
             {
                 "protocolVersion": requested,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "BotNest", "version": "0.3.0"},
+                "serverInfo": {"name": "BotNest", "version": "0.4.0"},
                 "instructions": (
                     "Use connect_botnest when authorization is required. Show "
                     "the HTTPS Telegram link; never ask for a callback URL, "
