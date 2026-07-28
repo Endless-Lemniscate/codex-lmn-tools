@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import sys
@@ -24,6 +25,7 @@ CLIENT_ID = "botnest-codex-device"
 DEVICE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code"
 SCOPES = "bots:read bots:create bots:publish"
 PROTOCOL_VERSION = "2025-11-25"
+MAX_AVATAR_BYTES = 10 * 1024 * 1024
 
 
 CONNECT_TOOL = {
@@ -203,6 +205,81 @@ REMOTE_TOOLS = [
             "openWorldHint": False,
         },
     },
+    {
+        "name": "get_telegram_bot_profile",
+        "title": "Get a Telegram bot profile",
+        "description": (
+            "Read the Telegram-facing name, descriptions, commands, menu "
+            "button, avatar state, languages, and suggested admin rights."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "bot_id": {"type": "integer", "minimum": 1},
+                "refresh": {"type": "boolean", "default": True},
+            },
+            "required": ["bot_id"],
+            "additionalProperties": False,
+        },
+        "outputSchema": {"type": "object"},
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
+    },
+    {
+        "name": "update_telegram_bot_profile",
+        "title": "Update a Telegram bot profile",
+        "description": (
+            "Update an existing bot's Telegram profile. To use a generated or "
+            "local image as the avatar, pass its absolute path in avatar_path; "
+            "the bridge validates and uploads it without exposing the path."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "bot_id": {"type": "integer", "minimum": 1},
+                "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                },
+                "short_description": {"type": "string", "maxLength": 120},
+                "description": {"type": "string", "maxLength": 512},
+                "commands": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {"type": "object"},
+                },
+                "localizations": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {"type": "object"},
+                },
+                "menu_button": {"type": "object"},
+                "admin_rights": {"type": "object"},
+                "avatar_path": {
+                    "type": "string",
+                    "description": (
+                        "Absolute path to a PNG, JPEG, or WebP image generated "
+                        "by Codex under its generated-images directory."
+                    ),
+                },
+                "remove_avatar": {"type": "boolean"},
+            },
+            "required": ["bot_id"],
+            "additionalProperties": False,
+        },
+        "outputSchema": {"type": "object"},
+        "annotations": {
+            "readOnlyHint": False,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
+    },
 ]
 
 
@@ -274,7 +351,7 @@ def _post_form(url: str, values: dict[str, object]) -> dict[str, Any]:
         headers={
             "Accept": "application/json",
             "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": "BotNest-Codex-Plugin/0.3",
+            "User-Agent": "BotNest-Codex-Plugin/0.5",
         },
         method="POST",
     )
@@ -296,7 +373,7 @@ def _post_mcp(access_token: str, payload: dict[str, Any]) -> dict[str, Any]:
             "Accept": "application/json",
             "Authorization": f"Bearer {access_token}",
             "Content-Type": "application/json",
-            "User-Agent": "BotNest-Codex-Plugin/0.3",
+            "User-Agent": "BotNest-Codex-Plugin/0.5",
         },
         method="POST",
     )
@@ -473,6 +550,10 @@ def _call_remote(
     tool_name: str,
     arguments: object,
 ) -> dict[str, Any]:
+    try:
+        prepared_arguments = _prepare_remote_arguments(tool_name, arguments)
+    except LocalAvatarError as exc:
+        return _tool_error(exc.code)
     access_token, state, authorization = _access_or_authorization()
     if authorization:
         return authorization
@@ -480,7 +561,7 @@ def _call_remote(
         "jsonrpc": "2.0",
         "id": request_id,
         "method": "tools/call",
-        "params": {"name": tool_name, "arguments": arguments},
+        "params": {"name": tool_name, "arguments": prepared_arguments},
     }
     try:
         response = _post_mcp(access_token or "", payload)
@@ -503,6 +584,75 @@ def _call_remote(
     if isinstance(error, dict):
         return _tool_error(str(error.get("message") or "botnest_error"))
     return _tool_error("botnest_invalid_response")
+
+
+class LocalAvatarError(ValueError):
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def _prepare_remote_arguments(
+    tool_name: str,
+    arguments: object,
+) -> object:
+    if tool_name != "update_telegram_bot_profile" or not isinstance(arguments, dict):
+        return arguments
+    prepared = dict(arguments)
+    raw_path = prepared.pop("avatar_path", None)
+    if raw_path is None:
+        return prepared
+    avatar_path = Path(str(raw_path)).expanduser()
+    if not avatar_path.is_absolute():
+        raise LocalAvatarError("avatar_path_must_be_absolute")
+    try:
+        resolved = avatar_path.resolve(strict=True)
+    except OSError as exc:
+        raise LocalAvatarError("avatar_file_unavailable") from exc
+    if not resolved.is_file() or not _is_allowed_avatar_path(resolved):
+        raise LocalAvatarError("avatar_file_unavailable")
+    try:
+        size = resolved.stat().st_size
+        if size <= 0 or size > MAX_AVATAR_BYTES:
+            raise LocalAvatarError("invalid_avatar")
+        raw = resolved.read_bytes()
+    except OSError as exc:
+        raise LocalAvatarError("avatar_file_unavailable") from exc
+    mime_type = _avatar_mime_type(raw)
+    if not mime_type:
+        raise LocalAvatarError("invalid_avatar")
+    prepared["avatar_base64"] = base64.b64encode(raw).decode("ascii")
+    prepared["avatar_mime_type"] = mime_type
+    return prepared
+
+
+def _is_allowed_avatar_path(path: Path) -> bool:
+    roots = [Path.cwd()]
+    codex_home = Path(os.getenv("CODEX_HOME") or (Path.home() / ".codex"))
+    roots.extend(
+        [
+            codex_home / "generated_images",
+            codex_home / "attachments",
+            codex_home / "visualizations",
+        ]
+    )
+    for root in roots:
+        try:
+            path.relative_to(root.expanduser().resolve())
+            return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def _avatar_mime_type(raw: bytes) -> str:
+    if raw.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    return ""
 
 
 def _tool_error(code: str) -> dict[str, Any]:
@@ -542,11 +692,13 @@ def dispatch(message: object) -> dict[str, Any] | None:
             {
                 "protocolVersion": requested,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "BotNest", "version": "0.4.1"},
+                "serverInfo": {"name": "BotNest", "version": "0.5.0"},
                 "instructions": (
                     "Use connect_botnest when authorization is required. Show "
                     "the HTTPS Telegram link; never ask for a callback URL, "
-                    "authorization code, password, Google login, or bot token."
+                    "authorization code, password, Google login, or bot token. "
+                    "For a generated avatar, generate the image first and pass "
+                    "its absolute saved path to update_telegram_bot_profile."
                 ),
             },
         )

@@ -10,6 +10,10 @@ The plugin combines:
 - Telegram-only OAuth device authorization with no localhost callback;
 - safe builder-context, status, list, full-flow update, and explicit publish
   actions.
+- live Telegram profile editing for names, descriptions, commands, menu
+  buttons, localizations, suggested administrator rights, and avatars;
+- a bounded local image hand-off so Codex can generate an avatar and install
+  it without exposing arbitrary local files or asking for a bot token.
 
 The bridge stores OAuth credentials in the plugin's private `PLUGIN_DATA`
 directory and refreshes them automatically. It requires Python 3.10 or newer.
