@@ -1,6 +1,6 @@
 {
   "name": "botnest",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Create and edit arbitrary BotNest Telegram bot flows from a plain-language description.",
   "author": {
     "name": "BotNest",
