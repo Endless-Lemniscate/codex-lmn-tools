@@ -174,6 +174,30 @@ commands, menu button, language versions, or suggested administrator rights.
 - Do not invent a reaction-sequence field or another one-off runtime feature.
   Never discard an emoji, shorten an order, or substitute a reaction.
 
+## Composing platform behavior
+
+- Treat `get_flow_builder_context` as the live source of truth about BotNest,
+  not prior assumptions about its internals. Read `runtime_guarantees` and use
+  an applicable entry from `recipes` before claiming that the platform needs a
+  new block or cannot implement a request.
+- Prefer a graph made from general blocks over a use-case-specific runtime
+  primitive. Tables model queues and state machines; conditions route events;
+  random choice selects from rows; hashes create opaque session keys; normal
+  Telegram actions perform side effects.
+- For an anonymous chat or chat roulette, follow the returned
+  `anonymous_chat_roulette` recipe. Do not propose or invent
+  `anonymous_matchmaking`, `anonymous_relay`, or `anonymous_moderation` block
+  kinds. Use bot-scoped participant/report tables and `output` mode `copy` so
+  text and media arrive without Telegram forward attribution.
+- Keep identity data server-side. Never place `message.from_user_id`,
+  `message.from_username`, `message.from_name`, or `raw_update` in a message
+  sent to the partner. Explain accurately that users are anonymous to each
+  other, not to Telegram or BotNest.
+- For any multi-row state transition, design idempotent recovery from an
+  interrupted write as described by the recipe. Do not use an ordinary `send`
+  action to imitate media relay and do not call an external Telegram API with
+  a bot token.
+
 ## Integrity rule
 
 Never silently apply a partial interpretation. If the complete requested

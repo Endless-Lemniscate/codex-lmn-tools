@@ -1,7 +1,7 @@
 {
   "name": "botnest",
-  "version": "0.6.0",
-  "description": "Create and edit BotNest Telegram bot behavior and profiles, including safe runtime LLM credentials and generated avatars.",
+  "version": "0.7.0",
+  "description": "Create and edit composable BotNest Telegram bot behavior and profiles, including stateful routing, anonymous media copy, safe LLM credentials, and generated avatars.",
   "author": {
     "name": "BotNest",
     "url": "https://stage.botnest.app/"
