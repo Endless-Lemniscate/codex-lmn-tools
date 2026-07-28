@@ -1,6 +1,6 @@
 ---
 name: create-telegram-bot
-description: Create, inspect, edit, check, list, or publish BotNest Telegram bots from a plain-language request, including arbitrary custom block graphs and stateful behavior. Use whenever the user asks to make or change a Telegram bot, describes desired Telegram bot behavior, asks about BotNest bots, or wants to publish a prepared BotNest bot.
+description: Create, inspect, edit, brand, check, list, or publish BotNest Telegram bots from a plain-language request, including arbitrary custom block graphs, stateful behavior, Telegram profile text, commands, menu settings, and generated avatars. Use whenever the user asks to make or change a Telegram bot, change how a bot looks in Telegram, generate or set a bot avatar, asks about BotNest bots, or wants to publish a prepared BotNest bot.
 ---
 
 # Create a Telegram bot with BotNest
@@ -77,6 +77,60 @@ public Telegram URL.
 6. After success, return the existing username and Telegram URL, summarize the
    new behavior, and give a concrete test action.
 
+## Editing the Telegram profile
+
+Profile edits are independent from behavior edits. Do not rebuild or replace a
+flow when the user only asks to change the bot's name, avatar, descriptions,
+commands, menu button, language versions, or suggested administrator rights.
+
+1. Use `list_bots` to resolve the referenced bot. Call
+   `get_telegram_bot_profile` before editing so unspecified profile fields stay
+   unchanged.
+2. Map the user's language precisely:
+   - `name` is the visible bot name, up to 64 characters;
+   - `short_description` is shown on the profile and when the bot link is
+     shared, up to 120 characters;
+   - `description` is the longer “What can this bot do?” text shown in an empty
+     chat before the first message, up to 512 characters;
+   - username is not editable through the Bot API. Never imply that changing
+     `name` changes `@username`.
+3. If the user supplies exact copy, preserve it. If they ask BotNest to invent
+   the copy, write concise, specific text derived from the bot's current goal
+   and behavior. Do not add capabilities the bot does not have.
+4. Call `update_telegram_bot_profile` with only the fields the user asked to
+   change. An explicit request to edit that bot is sufficient confirmation.
+   The tool keeps the same Telegram bot.
+5. Commands use lowercase English letters, digits, and underscores. Preserve
+   their order. Mark `is_ephemeral: true` only when the user wants the command
+   and its response visible solely to its sender.
+6. A Web App menu button requires a public HTTPS URL. Do not invent a URL.
+7. Suggested administrator rights are only proposed by Telegram when the bot
+   is added as an administrator; the user still approves them in Telegram.
+8. After success, report the existing username and Telegram link, then
+   summarize exactly what changed. Never claim an edit succeeded before the
+   update tool returns success.
+
+## Generating and setting an avatar
+
+1. When the user asks to generate an avatar, use the available image generation
+   capability first. Generate a square, icon-like composition with a clear
+   central subject, generous edge padding, no tiny details, no watermark, and
+   no text unless the user explicitly requests text.
+2. Use the actual saved local image returned by the image tool under Codex's
+   generated-images directory. If an existing image lives elsewhere, copy the
+   selected image into that generated-images directory before continuing.
+   Never invent a path and never paste image bytes or base64 into the
+   conversation.
+3. Call `update_telegram_bot_profile` with the resolved `bot_id` and the
+   image's absolute `avatar_path`. The local bridge accepts PNG, JPEG, or WebP
+   files up to 10 MB from Codex-generated image directories, then validates and
+   uploads them without exposing the local path to BotNest.
+4. If the user asked to generate and install the avatar, do both in the same
+   workflow without asking them to upload it manually. Show the final image and
+   Telegram bot link only after Telegram accepts it.
+5. Remove an avatar only when the user explicitly asks, using
+   `remove_avatar: true`.
+
 ## Reactions and stateful behavior
 
 - Use only values returned in `telegram_reaction_emojis`. Telegram supports one
@@ -99,6 +153,12 @@ unchanged. Do not revert to an older behavior unless the user explicitly asks.
 
 - Use `list_bots` when the user asks what bots they have or when a bot ID must
   be resolved before publication.
+- Use `get_telegram_bot_profile` for current Telegram-facing settings. A
+  `telegram_profile_refresh_failed` warning means cached settings were returned;
+  do not treat it as a successful live refresh.
+- For `avatar_file_unavailable`, verify that the image exists at the actual
+  absolute saved path inside the Codex image directory. Do not
+  request a bot token or send an arbitrary local file.
 - If BotNest requests authentication, tell the user to connect through the
   returned stage HTTPS Telegram authorization screen. Do not invoke native
   loopback OAuth or suggest Google login, passwords, API keys, callback
