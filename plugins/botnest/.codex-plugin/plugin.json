@@ -1,6 +1,6 @@
 {
   "name": "botnest",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Create and edit composable BotNest Telegram bot behavior and profiles, including stateful routing, anonymous media copy, safe LLM credentials, and generated avatars.",
   "author": {
     "name": "BotNest",

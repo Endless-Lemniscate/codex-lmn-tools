@@ -174,6 +174,22 @@ commands, menu button, language versions, or suggested administrator rights.
 - Do not invent a reaction-sequence field or another one-off runtime feature.
   Never discard an emoji, shorten an order, or substitute a reaction.
 
+## Data flow integrity
+
+- Give every producing block a unique, simple `output_field`; never reuse a
+  default such as `table_result`, `member_result`, or `bot_action`.
+- Reference the exact result name only where its producer runs earlier on every
+  possible path to the consumer; a merely connected side branch is not enough.
+  For stateful branches, use role-based names such as `current_member`,
+  `waiting_candidates`, `selected_candidate`, and `relay_partner`.
+- Treat every validation detail as blocking. Repair and retry the same request;
+  never assume BotNest will rename fields or repair references.
+- Apply a filter based on an optional value, such as `last_partner_user_id`,
+  only on the branch where that value exists.
+- If a bot does not behave as requested, call
+  `get_telegram_bot_diagnostics` before explaining the cause. Use the returned
+  executed block names and details as evidence; do not invent runtime logs.
+
 ## Composing platform behavior
 
 - Treat `get_flow_builder_context` as the live source of truth about BotNest,
