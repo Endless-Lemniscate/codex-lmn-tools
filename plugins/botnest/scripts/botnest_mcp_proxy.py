@@ -55,7 +55,8 @@ REMOTE_TOOLS = [
         "title": "Get the BotNest flow builder context",
         "description": (
             "Get the current BotNest block catalog and flow format before "
-            "designing custom bot behavior. Optionally inspect an owned bot."
+            "designing custom bot behavior. Includes safe LLM runtime "
+            "credential availability and IDs. Optionally inspect an owned bot."
         ),
         "inputSchema": {
             "type": "object",
@@ -692,7 +693,7 @@ def dispatch(message: object) -> dict[str, Any] | None:
             {
                 "protocolVersion": requested,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "BotNest", "version": "0.5.0"},
+                "serverInfo": {"name": "BotNest", "version": "0.6.0"},
                 "instructions": (
                     "Use connect_botnest when authorization is required. Show "
                     "the HTTPS Telegram link; never ask for a callback URL, "
