@@ -167,6 +167,19 @@ commands, menu button, language versions, or suggested administrator rights.
 
 - Use only values returned in `telegram_reaction_emojis`. Telegram supports one
   standard reaction per message.
+- Read `action_results` and the output block's `result_shape` before reasoning
+  about message IDs. A successful `mode: copy` action exposes the copied
+  Telegram message as `${<output_field>.message.message_id}` and its destination
+  chat as `${<output_field>.chat.id}`. Never say that the copied message ID is
+  unavailable when the live context documents these paths.
+- To mirror reactions between correlated copies, store two directional rows in
+  a bot-scoped message-link table after every successful copy. Key each row by
+  source `chat_id + message_id` and store the peer `chat_id + message_id`.
+  Route the input block's `reaction` event through a lookup, then use a normal
+  `mode: react` output with `target_chat_id`, `reaction_message_id`, and dynamic
+  `reaction_emoji: ${reaction.new_emoji}`. On
+  `${reaction.removed} == true`, use a separate react output with
+  `remove_reaction: true`.
 - Build cycles and other state machines by composing general blocks from the
   current catalog. For a per-chat cycle: increment a chat-scoped parameter,
   calculate modulo N with a math block, store the bounded position, branch with
@@ -194,8 +207,10 @@ commands, menu button, language versions, or suggested administrator rights.
 
 - Treat `get_flow_builder_context` as the live source of truth about BotNest,
   not prior assumptions about its internals. Read `runtime_guarantees` and use
-  an applicable entry from `recipes` before claiming that the platform needs a
-  new block or cannot implement a request.
+  `action_results`, output `result_shape` entries, and an applicable entry from
+  `recipes` before claiming that the platform needs a new block or cannot
+  implement a request. Missing recollection is not evidence of a platform
+  limitation.
 - Prefer a graph made from general blocks over a use-case-specific runtime
   primitive. Tables model queues and state machines; conditions route events;
   random choice selects from rows; hashes create opaque session keys; normal
@@ -216,9 +231,10 @@ commands, menu button, language versions, or suggested administrator rights.
 
 ## Integrity rule
 
-Never silently apply a partial interpretation. If the complete requested
-behavior cannot be represented by the current block catalog, do not mutate the
-bot. Explain the exact unsupported requirement and keep the existing bot
+Never silently apply a partial interpretation. Only after checking the live
+block catalog, action result paths, runtime guarantees, and applicable recipes,
+if the complete requested behavior still cannot be represented, do not mutate
+the bot. Explain the exact unsupported requirement and keep the existing bot
 unchanged. Do not revert to an older behavior unless the user explicitly asks.
 
 ## Existing bots and errors
