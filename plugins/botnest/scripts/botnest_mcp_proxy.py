@@ -55,8 +55,9 @@ REMOTE_TOOLS = [
         "title": "Get the BotNest flow builder context",
         "description": (
             "Get the current BotNest block catalog and flow format before "
-            "designing custom bot behavior. Includes safe LLM runtime "
-            "credential availability and IDs. Optionally inspect an owned bot."
+            "designing custom bot behavior. Includes provider-aware LLM "
+            "preflight, safe credential IDs, reliable model defaults, and a "
+            "direct OpenRouter authorization action. Optionally inspect an owned bot."
         ),
         "inputSchema": {
             "type": "object",
@@ -83,7 +84,8 @@ REMOTE_TOOLS = [
         "description": (
             "Prepare a BotNest Telegram bot from the user's goal and return the "
             "official Telegram creation link. Authorization is completed "
-            "automatically after Telegram confirmation."
+            "automatically after Telegram confirmation. Accepts an optional "
+            "neutral purpose-based display name."
         ),
         "inputSchema": {
             "type": "object",
@@ -98,6 +100,15 @@ REMOTE_TOOLS = [
                     "type": "string",
                     "maxLength": 160,
                     "description": "Stable key for safe retries.",
+                },
+                "suggested_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": (
+                        "Optional short Telegram display name. When the user did "
+                        "not choose one, use a neutral purpose-based name."
+                    ),
                 },
                 "flow": {
                     "type": "object",
@@ -722,7 +733,7 @@ def dispatch(message: object) -> dict[str, Any] | None:
             {
                 "protocolVersion": requested,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "BotNest", "version": "0.6.0"},
+                "serverInfo": {"name": "BotNest", "version": "0.8.0"},
                 "instructions": (
                     "Use connect_botnest when authorization is required. Show "
                     "the HTTPS Telegram link; never ask for a callback URL, "
