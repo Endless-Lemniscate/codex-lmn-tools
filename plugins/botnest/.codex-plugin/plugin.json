@@ -1,7 +1,7 @@
 {
   "name": "botnest",
-  "version": "0.7.2",
-  "description": "Create and edit composable BotNest Telegram bot behavior and profiles, including stateful routing, anonymous media copy, safe LLM credentials, and generated avatars.",
+  "version": "0.8.0",
+  "description": "Create reliable BotNest Telegram bots with provider-aware LLM preflight, guided OpenRouter authorization, composable behavior, and proactive profile polish.",
   "author": {
     "name": "BotNest",
     "url": "https://stage.botnest.app/"
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "BotNest",
     "shortDescription": "Создавайте, настраивайте и оформляйте Telegram-ботов",
-    "longDescription": "Создавайте произвольные сценарии Telegram-ботов, меняйте поведение и весь Telegram-профиль обычными словами. BotNest безопасно подключает доступный LLM-ключ к AI-блокам, умеет ставить сгенерированные аватары, редактировать имя, описания, команды и меню, использует callback-free авторизацию через Telegram и не просит присылать секреты в чат.",
+    "longDescription": "Создавайте рабочие сценарии Telegram-ботов обычными словами. BotNest заранее проверяет credential, провайдера и модель, проводит через безопасное подключение OpenRouter, предлагает понятные варианты реализации и ненавязчиво помогает выбрать имя, описание и аватар.",
     "developerName": "BotNest",
     "category": "Productivity",
     "capabilities": [

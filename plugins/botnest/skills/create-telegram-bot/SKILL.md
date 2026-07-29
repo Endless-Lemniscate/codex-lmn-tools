@@ -23,7 +23,10 @@ as little friction as possible.
    requested behavior, questions, tone, data to collect, and success criteria.
 4. Ask a follow-up only when the request does not contain enough information to
    infer a useful bot. If a reasonable first version can be made, proceed
-   immediately and explain that it can be refined later.
+   immediately and explain that it can be refined later. When two or more
+   materially different implementations are reasonable, briefly state the
+   trade-offs and the option you will use by default. Do not make the user
+   discover those options only after something fails.
 5. Create one stable `idempotency_key` for this creation attempt and keep using
    that exact value for every retry in the conversation.
 6. Call `get_flow_builder_context` without a `bot_id`. Design a complete flow
@@ -31,8 +34,11 @@ as little friction as possible.
    catalog. Do not invent block kinds or fields. If the graph uses an `llm`
    block, follow **LLM runtime credentials** below before preparing the bot.
 7. Call `prepare_telegram_bot` with the complete goal, stable key, and complete
-   flow. The host model designs the graph; BotNest validates and stores it, so
-   designing a custom graph does not depend on the BotNest runtime LLM key.
+   flow. If the user did not choose a name, pass a short neutral
+   purpose-based `suggested_name`, such as “Собеседник”, “Помощник записи”, or
+   “Поддержка”; never use a fragment of the raw instruction as a name. The host
+   model designs the graph; BotNest validates and stores it, so designing a
+   custom graph does not depend on the BotNest runtime LLM key.
    Executing an `llm` block does require a runtime credential as described
    below.
    If validation fails, repair every returned detail and retry with the same
@@ -49,7 +55,29 @@ as little friction as possible.
    is still happening and check again when the user asks or confirms the
    Telegram step is complete.
 12. When the status is `ready`, show the bot username and Telegram URL. Briefly
-   explain what the generated bot does.
+   explain what the generated bot does and give one concrete message or command
+   that tests the complete path. Then follow **Optional profile polish** once.
+
+## Creation quality bar
+
+Before preparing or updating a bot, perform a preflight over the complete
+runtime path:
+
+1. Every required credential, provider, model, table, output field, and
+   downstream placeholder must be selected and compatible. A block merely
+   existing in the graph is not enough.
+2. For the simplest conversational bot, prefer the minimal path
+   `Telegram message → LLM → Telegram reply`. Do not add history, tables, or
+   parallel branches unless the request needs them.
+3. Use the reliable model returned by `llm_runtime.recommended_model`. Do not
+   use `openrouter/free` as an invisible default: it is an experimental
+   zero-cost option that may return no text.
+4. When useful, tell the user the available choices in one compact sentence:
+   for example, reliable/cheap, free/experimental, or higher-quality/more
+   expensive. Choose the reliable/cheap option unless the user says otherwise.
+5. Do not call a bot “working” until BotNest accepted the complete graph and
+   Telegram reports the setup as ready. If the user reports no reply, inspect
+   diagnostics before changing the graph or model.
 
 ## Publishing
 
@@ -90,24 +118,52 @@ must reference a usable BotNest credential.
 1. Read `llm_runtime` from the latest `get_flow_builder_context` result before
    preparing or updating any graph that contains an `llm` block.
 2. If `llm_runtime.available` is true, put the exact
-   `llm_runtime.recommended_credential_id` into `config.credential_id` for each
-   `llm` block unless the user explicitly selected another entry from
-   `llm_runtime.credentials`. Never invent an ID.
-3. If `llm_runtime.available` is false, do not call
-   `prepare_telegram_bot` or `update_telegram_bot` with the LLM graph. Explain
-   that the bot needs a runtime OpenAI credential, give
-   `llm_runtime.setup_url` as the secure BotNest action, and keep the complete
-   requested graph in the conversation. Never ask the user to paste an API key
-   into ChatGPT, Codex, Claude, or the conversation.
-4. After the user adds a personal token or activates a plan with an included
-   key, call `get_flow_builder_context` again. Proceed only after it returns
-   `available: true`, using an ID from that fresh response.
-5. Treat `llm_credential_required` as a deterministic missing-key result, not a
+   `llm_runtime.recommended_credential_id`,
+   `llm_runtime.recommended_provider`, and
+   `llm_runtime.recommended_model` into each `llm` block unless the user
+   explicitly selected another compatible entry. Never invent an ID and never
+   leave `credential_id` empty.
+3. OpenRouter is the product default. When
+   `llm_runtime.openrouter.connected` is false, present
+   `llm_runtime.openrouter.connect_url` as the primary clickable authorization
+   action and explain that OpenRouter will return them to BotNest automatically.
+   If another provider is already available, mention it as the immediate
+   alternative instead of hiding that choice.
+4. If no credential is available, do not call `prepare_telegram_bot` or
+   `update_telegram_bot` with the LLM graph. Keep the complete requested graph
+   in the conversation while the user authorizes OpenRouter. Never ask the user
+   to paste an API key into ChatGPT, Codex, Claude, or the conversation.
+5. After authorization, call `get_flow_builder_context` again. Proceed only
+   from the fresh response and confirm that the exact selected credential,
+   provider, and model are compatible.
+6. `openrouter/free` is allowed only when the user explicitly chooses the
+   free/experimental trade-off; in that case also set
+   `config.allow_experimental_model: true`. For a normal conversational bot, use
+   `llm_runtime.openrouter.reliable_default_model` or the selected credential's
+   `recommended_model`.
+7. Treat `llm_credential_required` as a deterministic missing-key result, not a
    temporary BotNest outage. Treat `llm_credential_invalid` as a stale or
    inaccessible ID: refresh the context and rebuild every LLM block with a
    currently returned ID.
-6. Never expose or request credential secrets. The context contains only safe
+8. Never expose or request credential secrets. The context contains only safe
    labels and opaque IDs; that is sufficient to wire the flow.
+
+## Optional profile polish
+
+After a newly created bot reaches `ready`, mention profile customization once,
+without blocking the user from testing the bot:
+
+1. Offer three concise, purpose-specific directions that combine a visible
+   name, short description tone, and avatar idea. Prefer the host's interactive
+   choice controls when available; otherwise present numbered choices `1–3`
+   that can be selected with a one-character reply.
+2. Include a quiet escape such as “оставить как есть”. Do not ask a chain of
+   separate questions for name, description, and avatar.
+3. If the user chooses a direction, call `get_telegram_bot_profile`, generate
+   the avatar when requested, and apply the name, short description,
+   description, and avatar in one cohesive workflow.
+4. Do not repeat the offer after the user declines or continues with another
+   task. Never imply that the generated Telegram username can be renamed.
 
 ## Editing the Telegram profile
 
